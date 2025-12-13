@@ -1,62 +1,73 @@
 <template>
-  <div class="container">
-    <header>
-      <h1>Dashboard Medis (Vue + Konva + Chart.js)</h1>
-      <button @click="store.loadDashboardData" :disabled="store.isLoading" class="btn">
-        {{ store.isLoading ? 'Memuat...' : 'Ambil Data Pasien' }}
-      </button>
-    </header>
+  <div>
+    <AppNavbar
+      @open-auth="ui.openAuth('role')"
+      @logout="auth.logout()"
+      @nav="handleNav"
+      @go-home="goHome"
+    />
 
-    <main v-if="!store.isLoading && store.vitalsData.length" class="grid">
-      <div class="card">
-        <h2>Grafik Detak Jantung (Live)</h2>
-        <Line :data="chartData" :options="chartOptions" />
-      </div>
+    <!-- konten utama -->
+    <div :class="['page', { 'page--blur': ui.authOpen }]">
+      <PublicDashboard v-if="!auth.isLoggedIn" />
 
-      <div class="card">
-        <ImageAnnotator :imageUrl="store.currentImage" />
-      </div>
-    </main>
+      <AdminDashboard v-else-if="auth.role === 'admin'" />
 
-    <div v-else class="loading">
-      <p>Klik tombol di atas untuk memuat data...</p>
+      <ResearcherDashboard v-else />
     </div>
+
+    <AppFooter @contact="onContact" />
+
+    <!-- overlay login/register -->
+    <AuthOverlay />
   </div>
 </template>
 
 <script setup>
-import { computed } from 'vue';
-import { useMedicalStore } from './stores/useMedicalStore';
-import ImageAnnotator from './components/editor/ImageAnnotator.vue';
-import { Line } from 'vue-chartjs';
-import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend } from 'chart.js';
+import { useAuthStore } from "./stores/useAuthStore";
+import { useUiStore } from "./stores/useUiStore";
 
-// Setup Chart.js
-ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend);
-const chartOptions = { responsive: true, maintainAspectRatio: false };
+import AppNavbar from "./components/common/AppNavbar.vue";
+import AppFooter from "./components/common/AppFooter.vue";
+import AuthOverlay from "./components/auth/AuthOverlay.vue";
 
-// Setup Store
-const store = useMedicalStore();
+import PublicDashboard from "./views/PublicDashboard.vue";
+import AdminDashboard from "./views/admin/AdminDashboard.vue";
+import ResearcherDashboard from "./views/researcher/ResearcherDashboard.vue";
 
-// Data untuk Chart (Reactive)
-const chartData = computed(() => ({
-  labels: store.vitalsLabels,
-  datasets: [{
-    label: 'Heart Rate (BPM)',
-    backgroundColor: '#f87979',
-    borderColor: '#f87979',
-    data: store.vitalsData
-  }]
-}));
+const auth = useAuthStore();
+const ui = useUiStore();
+
+function onNav(key) {
+  // ini placeholder: nanti kamu mau scroll ke section / ganti konten, terserah kamu
+  console.log("nav to:", key);
+}
+
+function onContact() {
+  console.log("contact clicked");
+}
+
+function goHome() {
+  // kalau belum login, “home” = public dashboard
+  // kalau sudah login, “home” = dashboard role masing-masing
+}
+
+function handleNav(key) {
+  if (key === "contact") {
+    const el = document.getElementById("footer");
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth" });
+    }
+  }
+}
 </script>
 
-<style>
-/* CSS Sederhana agar rapi */
-.container { max-width: 1200px; margin: 0 auto; padding: 20px; font-family: sans-serif; }
-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
-.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-.card { border: 1px solid #ddd; padding: 20px; border-radius: 8px; background: white; height: 500px; }
-.btn { padding: 10px 20px; background: #3498db; color: white; border: none; cursor: pointer; border-radius: 4px; font-size: 1rem; }
-.btn:hover { background: #2980b9; }
-.loading { text-align: center; margin-top: 50px; color: #666; }
+<style scoped>
+.page {
+  min-height: calc(100vh - 64px - 60px);
+  background: #fafafa;
+}
+.page--blur {
+  filter: blur(6px);
+}
 </style>
